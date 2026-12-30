@@ -10,6 +10,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: 21}
       - run: npm install
+      - run: mkdir -p www && cp index.html *.png manifest.webmanifest sw.js www/
       - run: npx cap add android
       - run: |
           for p in SCHEDULE_EXACT_ALARM ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION; do
