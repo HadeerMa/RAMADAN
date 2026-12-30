@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b4f3a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>مُتابِع رمضان</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f7f5;--surface:#fff;--surface-2:#eef3f0;--text:#15251e;--muted:#5a6d64;--primary:#0f6b4e;--gold:#c9972c;--border:#d9e3dd}
+body.dark{--bg:#0c1512;--surface:#13211c;--surface-2:#1a2d26;--text:#eef5f1;--muted:#9eb3a8;--primary:#1fa378;--gold:#e4b549;--border:#243b32;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;font-family:Cairo,system-ui,sans-serif}
+body{background:var(--bg);color:var(--text);line-height:1.6;padding:16px 14px 40px}
+.wrap{max-width:1040px;margin:auto}
+header{background:#0b4f3a;color:#fff;border-radius:28px 28px 18px 18px;padding:22px;margin-bottom:16px}
+.top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+h1{font-size:1.5rem}h2{font-size:1.1rem;margin-bottom:12px}
+.hero{text-align:center;padding:14px 0}
+.hero #nextLabel{color:#f5df9c;font-weight:700}
+#timer{font-size:clamp(2.8rem,11vw,4.5rem);font-weight:800;direction:ltr;font-variant-numeric:tabular-nums;line-height:1.3}
+.times{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.t{background:#ffffff14;border-radius:12px;padding:8px 2px;text-align:center;font-size:.85rem}
+.t b{display:block;font-size:1rem;direction:ltr}
+.t.next{background:#e4b549;color:#15251e}
+button,select,textarea{font:inherit;font-family:Cairo,sans-serif}
+button{cursor:pointer;border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:12px;padding:9px 12px;font-weight:700}
+header button,header select{background:#ffffff22;color:#fff;border:1px solid #ffffff40;border-radius:12px;padding:8px 12px}
+option{color:#15251e;background:#fff}
+button.on{background:var(--primary);color:#fff;border-color:var(--primary)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.card,.stat{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:18px;margin-bottom:16px}
+.stat{margin:0;padding:12px 16px;color:var(--muted);font-size:.85rem}
+.stat b{display:block;font-size:1.4rem;color:var(--primary)}
+progress{width:100%;height:8px;accent-color:var(--primary)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 16px;align-items:start}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.juz{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.juz button{padding:8px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}
+select.full,textarea{width:100%;padding:10px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text)}
+textarea{min-height:100px}
+#tasbihBtn{display:block;width:150px;height:150px;border-radius:50%;margin:14px auto;background:var(--primary);color:#fff;font-size:2.6rem;border:6px double #f5df9c;touch-action:manipulation}
+footer{text-align:center;color:var(--muted);font-size:.85rem}
+@media(max-width:520px){.times{grid-template-columns:repeat(3,1fr)}.juz{grid-template-columns:repeat(5,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="top">
+    <div><h1>🌙 مُتابِع رمضان</h1><div id="dateLine"></div></div>
+    <div class="top"><button id="themeBtn">الوضع الليلي</button><button id="installBtn" hidden>⬇️ ثبّت التطبيق</button><button id="locBtn">📍 استخدم موقعي</button></div>
+  </div>
+  <div class="hero"><div id="nextLabel"></div><div id="timer">00:00:00</div><div id="placeLine"></div></div>
+  <div class="times" id="times"></div>
+</header>
+
+<div class="top" style="margin-bottom:12px">
+  <select class="full" id="daySelect" aria-label="يوم رمضان" style="width:auto"></select>
+  <button id="resetBtn">تصفير اليوم</button>
+</div>
+
+<div class="card">
+  <h2>🌅 الإفطار والسحور</h2>
+  <p id="iftar" style="font-size:1.15rem;font-weight:800;color:var(--primary)"></p>
+  <p id="ramadanIn"></p>
+  <p id="qibla"></p>
+  <div class="row" style="margin-top:10px"><button id="alertBtn"></button><button id="icsBtn">📅 ضيف المواقيت للتقويم</button></div>
+  <p style="margin-top:10px">دعاء الإفطار: ذهب الظمأ، وابتلت العروق، وثبت الأجر إن شاء الله</p>
+</div>
+
+<section class="stats">
+  <div class="stat">عبادات اليوم<b id="s1"></b><progress id="p1" max="7"></progress></div>
+  <div class="stat">ختمة القرآن<b id="s2"></b><progress id="p2" max="30"></progress></div>
+  <div class="stat">أيام الصيام<b id="s3"></b><progress id="p3" max="30"></progress></div>
+  <div class="stat">تسبيح اليوم<b id="s4"></b><progress id="p4" max="300"></progress></div>
+</section>
+
+<div class="cols">
+<div>
+  <div class="card"><h2>🕌 الصلوات والعبادات</h2><div class="grid" id="prayers"></div></div>
+  <div class="card"><h2>✨ حالة الصيام</h2><div class="row" id="fasting">
+    <button data-s="fasted">صُمت اليوم</button><button data-s="excused">عذر شرعي</button><button data-s="none">لم يُحدد</button></div></div>
+  <div class="card"><h2>📖 ختمة القرآن</h2><div class="juz" id="juz"></div></div>
+</div>
+<div>
+  <div class="card"><h2>📿 السبحة</h2>
+    <select class="full" id="dhikr"><option>سبحان الله</option><option>الحمد لله</option><option>الله أكبر</option><option>لا إله إلا الله</option><option>أستغفر الله العظيم</option><option>اللهم صل وسلم على نبينا محمد</option></select>
+    <button id="tasbihBtn" aria-label="تسبيحة">0</button>
+    <div class="row"><button id="tasbihReset">تصفير العدّاد</button></div>
+  </div>
+  <div class="card"><h2>🤲 الأدعية والأعمال الصالحة</h2><textarea id="notes" placeholder="اكتب أدعيتك أو خطتك لهذا اليوم..."></textarea></div>
+</div>
+</div>
+<footer>المواقيت محسوبة بطريقة الهيئة المصرية العامة للمساحة وقد تختلف دقيقة أو دقيقتين عن الأذان. بياناتك محفوظة في متصفحك.</footer>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY="ramadan_tracker_ar_v1";
+const PRAYERS={fajr:"الفجر",dhuhr:"الظهر",asr:"العصر",maghrib:"المغرب",isha:"العشاء",taraweeh:"التراويح",tahajjud:"السنن والقيام"};
+const NAMES={fajr:"الفجر",sunrise:"الشروق",dhuhr:"الظهر",asr:"العصر",maghrib:"المغرب",isha:"العشاء"};
+
+let state={theme:"light",currentDay:1,juzDone:Array(30).fill(false),days:{},loc:null};
+try{state={...state,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+function day(){
+  const d=state.days[state.currentDay]||={};
+  d.prayers||={};d.byDhikr||={};d.fasting||="none";d.notes||="";
+  return d;
+}
+
+/* حساب المواقيت فلكياً */
+function prayerTimes(date,lat,lng){
+  const R=Math.PI/180,sin=x=>Math.sin(x*R),cos=x=>Math.cos(x*R),mod=(a,n)=>(a%n+n)%n;
+  const base=Date.UTC(date.getFullYear(),date.getMonth(),date.getDate());
+  const n=base/864e5+0.5+2440587.5-2451545-lng/360;
+  const g=357.529+.98560028*n,q=280.459+.98564736*n;
+  const L=q+1.915*sin(g)+.02*sin(2*g),e=23.439-36e-8*n;
+  const ra=Math.atan2(cos(e)*sin(L),cos(L))/R/15;
+  const dec=Math.asin(sin(e)*sin(L))/R;
+  const eqt=mod(q/15-ra+12,24)-12;
+  const noon=12-eqt-lng/15;
+  const arc=alt=>Math.acos((sin(alt)-sin(lat)*sin(dec))/(cos(lat)*cos(dec)))/R/15;
+  const asrAlt=Math.atan(1/(1+Math.tan(Math.abs(lat-dec)*R)))/R;
+  const at=h=>new Date(Math.round((base+h*36e5)/6e4)*6e4);
+  return {fajr:at(noon-arc(-19.5)),sunrise:at(noon-arc(-.833)),dhuhr:at(noon),
+    asr:at(noon+arc(asrAlt)),maghrib:at(noon+arc(-.833)),isha:at(noon+arc(-17.5))};
+}
+
+const fmt=d=>isNaN(d)?"—":d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"}).replace(/ [AP]M/,"");
+let lastHtml="",lastNext=null,audio;
+const beep=()=>{if(!audio)return;audio.resume();[0,.5,1].forEach(t=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=660;g.gain.value=.2;o.connect(g).connect(audio.destination);o.start(audio.currentTime+t);o.stop(audio.currentTime+t+.35)})};
+function announce(key){
+  if(!state.alerts||key==="sunrise")return;
+  const msg=key==="maghrib"?"حان الآن أذان المغرب، تقبّل الله صيامك":"حان الآن أذان "+NAMES[key];
+  beep();navigator.vibrate?.([300,150,300]);
+  if(window.Notification&&Notification.permission==="granted")navigator.serviceWorker?.ready.then(r=>r.showNotification(msg,{icon:"icon-192.png",lang:"ar",dir:"rtl"}));
+}
+const left=ms=>{const m=Math.ceil(ms/6e4);return Math.floor(m/60)+" ساعة و"+m%60+" دقيقة"};
+function tick(){
+  const now=new Date(),loc=state.loc||{lat:30.0444,lng:31.2357};
+  const today=prayerTimes(now,loc.lat,loc.lng);
+  let next=Object.keys(NAMES).find(k=>today[k]>now),target=today[next];
+  if(!next){
+    const t=new Date(now);t.setDate(t.getDate()+1);
+    next="fajr";target=prayerTimes(t,loc.lat,loc.lng).fajr;
+  }
+  if(lastNext&&now>=lastNext.at&&now-lastNext.at<6e4)announce(lastNext.key);
+  lastNext={key:next,at:target};
+  $("iftar").textContent=now<today.fajr?"باقي على الإمساك (الفجر) "+left(today.fajr-now):now<today.maghrib?"باقي على المغرب "+left(today.maghrib-now)+" (الساعة "+fmt(today.maghrib)+")":"المغرب أذّن، تقبّل الله";
+  const y=Math.sin((39.8262-loc.lng)*Math.PI/180),x=Math.cos(loc.lat*Math.PI/180)*Math.tan(21.4225*Math.PI/180)-Math.sin(loc.lat*Math.PI/180)*Math.cos((39.8262-loc.lng)*Math.PI/180);
+  $("qibla").textContent="🕋 القبلة: "+Math.round((Math.atan2(y,x)*180/Math.PI+360)%360)+"° من الشمال مع عقارب الساعة";
+  const sec=Math.max(0,Math.ceil((target-now)/1000))||0;
+  $("timer").textContent=[sec/3600,sec%3600/60,sec%60].map(x=>String(Math.floor(x)).padStart(2,"0")).join(":");
+  $("nextLabel").textContent=next==="sunrise"?"باقي على الشروق":"باقي على أذان "+NAMES[next];
+  $("placeLine").textContent=state.loc?"حسب موقعك الحالي":"حسب توقيت القاهرة";
+  const html=Object.entries(NAMES).map(([k,v])=>`<div class="t ${k===next?"next":""}">${v}<b>${fmt(today[k])}</b></div>`).join("");
+  if(html!==lastHtml)$("times").innerHTML=lastHtml=html;
+  $("dateLine").textContent=new Intl.DateTimeFormat("ar-EG-u-ca-islamic-umalqura",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(now);
+}
+
+function stats(){
+  const d=day();
+  const v=[Object.keys(PRAYERS).filter(k=>d.prayers[k]).length,
+    state.juzDone.filter(Boolean).length,
+    Object.values(state.days).filter(x=>x.fasting==="fasted").length,
+    Object.values(d.byDhikr).reduce((a,b)=>a+b,0)];
+  ["/ 7","/ 30 جزء","/ 30 يوم","تسبيحة"].forEach((u,i)=>{$("s"+(i+1)).textContent=v[i]+" "+u;$("p"+(i+1)).value=v[i]});
+}
+
+function toggle(box,label,on,click){
+  const b=document.createElement("button");
+  b.textContent=label;b.className=on?"on":"";b.setAttribute("aria-pressed",on);
+  b.onclick=()=>{click();save();render()};
+  box.appendChild(b);
+}
+
+function render(){
+  const d=day();
+  $("daySelect").value=state.currentDay;
+  $("prayers").innerHTML=$("juz").innerHTML="";
+  for(const [k,v] of Object.entries(PRAYERS))toggle($("prayers"),(d.prayers[k]?"✓ ":"")+v,!!d.prayers[k],()=>d.prayers[k]=!d.prayers[k]);
+  state.juzDone.forEach((on,i)=>toggle($("juz"),i+1,on,()=>state.juzDone[i]=!on));
+  for(const b of $("fasting").children)b.className=b.dataset.s===d.fasting?"on":"";
+  $("tasbihBtn").textContent=d.byDhikr[$("dhikr").value]||0;
+  $("notes").value=d.notes;
+  document.body.classList.toggle("dark",state.theme==="dark");
+  $("themeBtn").textContent=state.theme==="dark"?"الوضع النهاري":"الوضع الليلي";
+  stats();
+}
+
+for(let i=1;i<=30;i++)$("daySelect").add(new Option("يوم "+i+" من رمضان",i));
+// لو احنا في رمضان اختار يوم النهارده تلقائياً
+const parts=new Intl.DateTimeFormat("en-US-u-ca-islamic-umalqura",{month:"numeric",day:"numeric"}).formatToParts(new Date());
+const part=t=>+parts.find(p=>p.type===t).value;
+if(part("month")===9)state.currentDay=part("day");
+
+$("daySelect").onchange=e=>{state.currentDay=+e.target.value;save();render()};
+$("themeBtn").onclick=()=>{state.theme=state.theme==="dark"?"light":"dark";save();render()};
+$("resetBtn").onclick=()=>{if($("resetBtn").dataset.sure){delete state.days[state.currentDay];save();render();delete $("resetBtn").dataset.sure;$("resetBtn").textContent="تصفير اليوم"}else{$("resetBtn").dataset.sure=1;$("resetBtn").textContent="اضغط تاني للتأكيد";setTimeout(()=>{delete $("resetBtn").dataset.sure;$("resetBtn").textContent="تصفير اليوم"},3000)}};
+$("fasting").onclick=e=>{if(e.target.dataset.s){day().fasting=e.target.dataset.s;save();render()}};
+$("dhikr").onchange=render;
+$("tasbihBtn").onclick=()=>{const d=day(),k=$("dhikr").value;d.byDhikr[k]=(d.byDhikr[k]||0)+1;save();render();navigator.vibrate?.(20)};
+$("tasbihReset").onclick=()=>{day().byDhikr[$("dhikr").value]=0;save();render()};
+$("notes").oninput=e=>{day().notes=e.target.value;save()};
+$("locBtn").onclick=()=>{
+  const fail=()=>$("locBtn").textContent="تعذّر تحديد الموقع";
+  if(!navigator.geolocation)return fail();
+  navigator.geolocation.getCurrentPosition(p=>{state.loc={lat:p.coords.latitude,lng:p.coords.longitude};save();tick();$("locBtn").textContent="✓ تم تحديد موقعك"},fail);
+};
+
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+let ask;
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();ask=e;$("installBtn").hidden=false});
+$("installBtn").onclick=()=>{ask.prompt();$("installBtn").hidden=true};
+const hijriMonth=d=>+new Intl.DateTimeFormat("en-US-u-ca-islamic-umalqura",{month:"numeric"}).format(d);
+let wait=0;const probe=new Date();probe.setHours(12);
+while(hijriMonth(probe)!==9&&wait<400){probe.setDate(probe.getDate()+1);wait++}
+$("ramadanIn").textContent=wait?"🌙 باقي على رمضان حوالي "+wait+" يوم":"🌙 رمضان كريم";
+
+const alertLabel=()=>$("alertBtn").textContent=state.alerts?"🔔 التنبيه شغال":"🔕 شغّل تنبيه الأذان";
+const unlock=()=>{const A=window.AudioContext||window.webkitAudioContext;if(A)audio||=new A();audio?.resume()};
+addEventListener("pointerdown",()=>{if(state.alerts)unlock()});
+$("alertBtn").onclick=async()=>{state.alerts=!state.alerts;save();alertLabel();if(state.alerts){unlock();beep();if(window.Notification)await Notification.requestPermission()}};
+alertLabel();
+
+$("icsBtn").onclick=()=>{
+  const loc=state.loc||{lat:30.0444,lng:31.2357},z=d=>d.toISOString().replace(/[-:]|\.\d{3}/g,"");
+  const out=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//ramadan-tracker//AR"];
+  for(let i=0;i<60;i++){
+    const d=new Date();d.setDate(d.getDate()+i);
+    const t=prayerTimes(d,loc.lat,loc.lng);
+    for(const k of ["fajr","dhuhr","asr","maghrib","isha"]){
+      if(isNaN(t[k]))continue;
+      out.push("BEGIN:VEVENT","UID:"+k+"-"+z(t[k])+"@ramadan-tracker","DTSTAMP:"+z(new Date()),"DTSTART:"+z(t[k]),"DURATION:PT10M","SUMMARY:أذان "+NAMES[k],"BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:أذان "+NAMES[k],"TRIGGER:PT0S","END:VALARM","END:VEVENT");
+    }
+  }
+  out.push("END:VCALENDAR");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([out.join("\r\n")],{type:"text/calendar"}));
+  a.download="prayer-times.ics";a.click();
+};
+
+// نسخة APK: التنبيهات بتتجدول في أندرويد وترن والتطبيق مقفول
+const LN=window.Capacitor?.isNativePlatform?.()&&window.Capacitor.Plugins.LocalNotifications;
+async function schedule(){
+  if(!LN)return;
+  const old=await LN.getPending();
+  if(old.notifications.length)await LN.cancel({notifications:old.notifications.map(n=>({id:n.id}))});
+  if(!state.alerts||(await LN.requestPermissions()).display!=="granted")return;
+  await LN.createChannel({id:"adhan",name:"تنبيه الأذان",importance:5,vibration:true});
+  const loc=state.loc||{lat:30.0444,lng:31.2357},list=[];
+  for(let i=0;i<30;i++){
+    const d=new Date();d.setDate(d.getDate()+i);
+    const t=prayerTimes(d,loc.lat,loc.lng);
+    ["fajr","dhuhr","asr","maghrib","isha"].forEach((k,j)=>{
+      if(t[k]>new Date())list.push({id:i*10+j+1,channelId:"adhan",title:"أذان "+NAMES[k],body:k==="maghrib"?"تقبّل الله صيامك":"حان وقت الصلاة",schedule:{at:t[k],allowWhileIdle:true}});
+    });
+  }
+  await LN.schedule({notifications:list});
+}
+if(LN){
+  $("icsBtn").hidden=true;
+  const click=$("alertBtn").onclick;
+  $("alertBtn").onclick=async()=>{await click();
+    if(state.alerts&&(await LN.checkExactNotificationSetting()).exact_alarm!=="granted")await LN.changeExactNotificationSetting();
+    await schedule()};
+  let last=JSON.stringify(state.loc);
+  setInterval(()=>{const now=JSON.stringify(state.loc);if(now!==last){last=now;schedule()}},2000);
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)schedule()});
+  schedule();
+}
+render();tick();setInterval(tick,1000);
+</script>
+</body>
+</html>
